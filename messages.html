@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="el">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Μηνύματα | PayrollTeamApp</title>
+    <link rel="stylesheet" href="css/app.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="js/theme.js"></script>
+    <style>
+        .nav-item {
+            padding: 12px 16px;
+            color: var(--text-muted);
+            text-decoration: none;
+            border-radius: 8px;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.2s;
+        }
+
+        .nav-item:hover,
+        .nav-item.active {
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--primary);
+        }
+
+        .chat-container {
+            display: flex;
+            height: calc(100vh - 120px);
+            gap: 20px;
+        }
+
+        .conversation-list {
+            width: 320px;
+            overflow-y: auto;
+        }
+
+        .chat-box {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .conv-item {
+            padding: 16px;
+            border-bottom: 1px solid var(--glass-border);
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .conv-item:hover,
+        .conv-item.active {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .msg-bubble {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            margin-bottom: 8px;
+            font-size: 14px;
+            word-wrap: break-word;
+        }
+
+        .msg-sent {
+            background: var(--primary);
+            align-self: flex-end;
+            border-bottom-right-radius: 2px;
+        }
+
+        .msg-received {
+            background: rgba(255, 255, 255, 0.1);
+            align-self: flex-start;
+            border-bottom-left-radius: 2px;
+        }
+
+        #messagesHistory {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <center><img src="./images/logo900x550.png" height=122 width=200></center><br><br>
+            <nav style="flex: 1;">
+                <a href="dashboard.html" class="nav-item">Αρχική</a>
+                <a href="clients.html" class="nav-item" id="navClients" style="display: none;">Πελάτες</a>
+                <a href="calendar.html" class="nav-item">Ημερολόγιο</a>
+                <a href="messages.html" class="nav-item active">Μηνύματα</a>
+                <a href="notifications.html" class="nav-item">Ειδοποιήσεις</a>
+                <a href="account-ledger.html" class="nav-item" id="navLedger" style="display: none;">Καρτέλα Λογαριασμού</a>
+                <a href="#" id="navFiles" class="nav-item" target="_blank" rel="noopener" style="display: none;">📁
+                    Αρχεία</a>
+            </nav>
+            <div style="border-top: 1px solid var(--glass-border); padding-top: 16px;">
+                <div id="userName" style="font-weight: 600; margin-bottom: 4px;">...</div>
+                <div id="userRole" style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">...</div>
+                <button id="themeToggle" class="theme-btn" onclick="toggleTheme()"></button>
+                <button class="btn btn-primary" onclick="logout()" style="padding: 8px;">Αποσύνδεση</button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <h1>Μηνύματα</h1>
+            <div class="chat-container">
+                <div class="conversation-list glass" id="convList">
+                    <p style="padding: 20px; color: var(--text-muted);">Φόρτωση συνομιλιών...</p>
+                </div>
+                <div class="chat-box glass">
+                    <div id="messagesHistory">
+                        <p style="text-align: center; color: var(--text-muted); margin-top: auto; margin-bottom: auto;">
+                            Επιλέξτε μια συνομιλία για να ξεκινήσετε.</p>
+                    </div>
+                    <div id="inputArea"
+                        style="padding: 16px; border-top: 1px solid var(--glass-border); display: none;">
+                        <form id="sendForm" style="display: flex; gap: 12px;">
+                            <input type="text" id="msgInput" class="form-input"
+                                placeholder="Πληκτρολογήστε ένα μήνυμα..." required autocomplete="off">
+                            <button type="submit" class="btn btn-primary" style="width: auto; padding: 12px 24px; white-space: nowrap;">Αποστολή</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script>
+        let currentPartnerId = null;
+        let pollingInterval = null;
+
+        window.addEventListener('user-ready', async (e) => {
+            const user = e.detail;
+            document.getElementById('userName').innerText = user.name;
+            document.getElementById('userRole').innerText = user.role === 'ADMIN' ? 'Διαχειριστής' : 'Πελάτης';
+            if (user.role === 'ADMIN') {
+                document.getElementById('navClients').style.display = 'flex';
+            } else {
+                document.getElementById('navLedger').style.display = 'flex';
+                // Show OneDrive link if client has one
+                try {
+                    const data = await ApiClient.get('/clients');
+                    const client = data.clients[0];
+                    if (client && client.drive_link) {
+                        const navFiles = document.getElementById('navFiles');
+                        navFiles.href = client.drive_link;
+                        navFiles.style.display = 'flex';
+                    }
+                } catch (e) { }
+            }
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const withId = urlParams.get('with');
+            if (withId) selectConversation(withId);
+
+            loadConversations();
+            setInterval(loadConversations, 5000); // Poll conversation list
+        });
+
+        async function loadConversations() {
+            try {
+                const data = await ApiClient.get('/messages/conversations');
+                const list = document.getElementById('convList');
+                list.innerHTML = data.conversations.map(c => `
+                    <div class="conv-item ${c.participant.id === currentPartnerId ? 'active' : ''}" onclick="selectConversation('${c.participant.id}')">
+                        <div style="font-weight: 700;">${c.participant.name}</div>
+                        <div style="font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                            ${c.lastMessage ? c.lastMessage.content : 'Καμία συνομιλία ακόμα'}
+                        </div>
+                        ${c.unread > 0 ? `<div style="background: var(--primary); color: white; border-radius: 50%; width: 18px; height: 18px; font-size: 10px; display: flex; align-items: center; justify-content: center; position: absolute; right: 16px; margin-top: -30px;">${c.unread}</div>` : ''}
+                    </div>
+                `).join('');
+            } catch (e) { }
+        }
+
+        async function selectConversation(userId) {
+            currentPartnerId = userId;
+            document.getElementById('inputArea').style.display = 'block';
+            loadMessages();
+
+            if (pollingInterval) clearInterval(pollingInterval);
+            pollingInterval = setInterval(loadMessages, 2000); // 2-second polling for real-time messages
+        }
+
+        async function loadMessages() {
+            if (!currentPartnerId) return;
+            try {
+                const data = await ApiClient.get(`/messages/conversations/${currentPartnerId}`);
+                const history = document.getElementById('messagesHistory');
+                const atBottom = Math.abs(history.scrollHeight - history.clientHeight - history.scrollTop) < 50;
+
+                history.innerHTML = data.messages.map(m => `
+                    <div class="msg-bubble ${m.sender_id === window.user.id ? 'msg-sent' : 'msg-received'}">
+                        ${m.content}
+                        <div style="font-size: 10px; opacity: 0.6; margin-top: 4px; text-align: right;">${new Date(m.created_at).toLocaleDateString('el-GR')} ${new Date(m.created_at).toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit' })}</div>
+                    </div>
+                `).join('');
+
+                if (atBottom) history.scrollTop = history.scrollHeight;
+            } catch (e) { }
+        }
+
+        document.getElementById('sendForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const input = document.getElementById('msgInput');
+            const content = input.value;
+            if (!content) return;
+
+            input.value = '';
+            try {
+                await ApiClient.post(`/messages/conversations/${currentPartnerId}`, { content });
+                loadMessages();
+            } catch (err) { alert(err.message); }
+        };
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="el">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | PayrollTeamApp</title>
+    <link rel="stylesheet" href="css/app.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="js/theme.js"></script>
+    <style>
+        .nav-item {
+            padding: 12px 16px;
+            color: var(--text-muted);
+            text-decoration: none;
+            border-radius: 8px;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.2s;
+        }
+
+        .nav-item:hover,
+        .nav-item.active {
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--primary);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <center><img src="./images/logo900x550.png" height=122 width=200></center><br><br>
+            <nav style="flex: 1;">
+                <a href="dashboard.html" class="nav-item active">Αρχική</a>
+                <a href="clients.html" class="nav-item" id="navClients">Πελάτες</a>
+                <a href="calendar.html" class="nav-item">Ημερολόγιο</a>
+                <a href="messages.html" class="nav-item">Μηνύματα</a>
+                <a href="notifications.html" class="nav-item">Ειδοποιήσεις</a>
+                <a href="account-ledger.html" class="nav-item" id="navLedger" style="display: none;">Καρτέλα Λογαριασμού</a>
+                <a href="#" id="navFiles" class="nav-item" target="_blank" rel="noopener" style="display: none;">📁
+                    Αρχεία</a>
+            </nav>
+            <div style="border-top: 1px solid var(--glass-border); padding-top: 16px;">
+                <div id="userName" style="font-weight: 600; margin-bottom: 4px;">...</div>
+                <div id="userRole" style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">...</div>
+                <button id="themeToggle" class="theme-btn" onclick="toggleTheme()"></button>
+                <button class="btn btn-primary" onclick="logout()" style="padding: 8px;">Αποσύνδεση</button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header style="margin-bottom: 32px;">
+                <h1 id="welcomeText">Καλώς ήρθατε!</h1>
+                <p style="color: var(--text-muted);">Εδώ είναι μια επισκόπηση των δραστηριοτήτων σας.</p>
+            </header>
+
+            <div class="card-grid">
+                <div class="stat-card glass" id="statClients" style="display: none;">
+                    <div class="stat-label">Σύνολο Πελατών</div>
+                    <div class="stat-value" id="countClients">0</div>
+                </div>
+                <a href="account-ledger.html" class="stat-card glass" id="statBalance" style="display: none; text-decoration: none; color: inherit;">
+                    <div class="stat-label">Υπόλοιπο Λογαριασμού</div>
+                    <div class="stat-value" id="accountBalance">...</div>
+                </a>
+                <div class="stat-card glass">
+                    <div class="stat-label">Ερχόμενα Γεγονότα</div>
+                    <div class="stat-value" id="countEvents">0</div>
+                </div>
+                <div class="stat-card glass">
+                    <div class="stat-label">Νέα Μηνύματα</div>
+                    <div class="stat-value" id="countMessages">0</div>
+                </div>
+            </div>
+
+            <div class="glass" style="padding: 24px;">
+                <h3 style="margin-bottom: 16px;">Πρόσφατες Ειδοποιήσεις</h3>
+                <div id="recentNotifications">
+                    <p style="color: var(--text-muted);">Φόρτωση...</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script>
+        window.addEventListener('user-ready', async (e) => {
+            const user = e.detail;
+            document.getElementById('userName').innerText = user.name;
+            document.getElementById('userRole').innerText = user.role === 'ADMIN' ? 'Διαχειριστής' : 'Πελάτης';
+            document.getElementById('welcomeText').innerText = `Καλώς ήρθες, ${user.name}!`;
+
+            if (user.role === 'ADMIN') {
+                document.getElementById('statClients').style.display = 'block';
+                document.getElementById('navClients').style.display = 'flex';
+                // Fetch stats for Admin
+                try {
+                    const clients = await ApiClient.get('/clients');
+                    document.getElementById('countClients').innerText = clients.clients.length;
+                } catch (e) { }
+            } else {
+                document.getElementById('navClients').style.display = 'none';
+                document.getElementById('navLedger').style.display = 'flex';
+                document.getElementById('statBalance').style.display = 'block';
+                // Fetch client balance from independent PayrollLedgerApp
+                try {
+                    const ledger = await ApiClient.get('/ledger/my');
+                    const balEl = document.getElementById('accountBalance');
+                    if (ledger.connected) {
+                        const bal = Number(ledger.balance || 0);
+                        balEl.innerText = bal.toLocaleString('el-GR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+                    } else {
+                        balEl.innerText = '-';
+                    }
+                } catch (e) {
+                    document.getElementById('accountBalance').innerText = '-';
+                }
+                // Show OneDrive link if client has one
+                try {
+                    const data = await ApiClient.get('/clients');
+                    const client = data.clients[0];
+                    if (client && client.drive_link) {
+                        const navFiles = document.getElementById('navFiles');
+                        navFiles.href = client.drive_link;
+                        navFiles.style.display = 'flex';
+                    }
+                } catch (e) { }
+            }
+
+            // Fetch generic stats
+            try {
+                const events = await ApiClient.get('/events');
+                document.getElementById('countEvents').innerText = events.events.length;
+
+                const convs = await ApiClient.get('/messages/conversations');
+                const unreadTotal = convs.conversations.reduce((sum, c) => sum + (c.unread || 0), 0);
+                document.getElementById('countMessages').innerText = unreadTotal;
+
+                const notifs = await ApiClient.get('/notifications');
+                const list = document.getElementById('recentNotifications');
+                if (notifs.notifications.length === 0) {
+                    list.innerHTML = '<p style="color: var(--text-muted);">Δεν υπάρχουν πρόσφατες ειδοποιήσεις.</p>';
+                } else {
+                    list.innerHTML = notifs.notifications.slice(0, 5).map(n => `
+                        <div style="padding: 12px; border-bottom: 1px solid var(--glass-border); display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <div style="font-weight: 600; font-size: 14px;">${n.title}</div>
+                                <div style="font-size: 12px; color: var(--text-muted);">${n.body}</div>
+                            </div>
+                            <div style="font-size: 11px; color: var(--text-muted);">${new Date(n.created_at).toLocaleDateString()}</div>
+                        </div>
+                    `).join('');
+                }
+            } catch (e) { }
+        });
+    </script>
+</body>
+
+</html>

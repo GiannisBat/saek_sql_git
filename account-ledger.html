@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="el">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Καρτέλα Λογαριασμού | PayrollTeamApp</title>
+    <link rel="stylesheet" href="css/app.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="js/theme.js"></script>
+    <style>
+        .nav-item {
+            padding: 12px 16px;
+            color: var(--text-muted);
+            text-decoration: none;
+            border-radius: 8px;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.2s;
+        }
+
+        .nav-item:hover,
+        .nav-item.active {
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--primary);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        th,
+        td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        th {
+            color: var(--text-muted);
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+
+        .text-right {
+            text-align: right;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <center><img src="./images/logo900x550.png" height=122 width=200></center><br><br>
+            <nav style="flex: 1;">
+                <a href="dashboard.html" class="nav-item">Αρχική</a>
+                <a href="clients.html" class="nav-item" id="navClients" style="display: none;">Πελάτες</a>
+                <a href="calendar.html" class="nav-item">Ημερολόγιο</a>
+                <a href="messages.html" class="nav-item">Μηνύματα</a>
+                <a href="notifications.html" class="nav-item">Ειδοποιήσεις</a>
+                <a href="account-ledger.html" class="nav-item active" id="navLedger">Καρτέλα Λογαριασμού</a>
+                <a href="#" id="navFiles" class="nav-item" target="_blank" rel="noopener" style="display: none;">📁
+                    Αρχεία</a>
+            </nav>
+            <div style="border-top: 1px solid var(--glass-border); padding-top: 16px;">
+                <div id="userName" style="font-weight: 600; margin-bottom: 4px;">...</div>
+                <div id="userRole" style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">...</div>
+                <button id="themeToggle" class="theme-btn" onclick="toggleTheme()"></button>
+                <button class="btn btn-primary" onclick="logout()" style="padding: 8px;">Αποσύνδεση</button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header style="margin-bottom: 24px;">
+                <h1>Καρτέλα Λογαριασμού</h1>
+                <p style="color: var(--text-muted);">Αναλυτικές κινήσεις χρεώσεων, εισπράξεων και τρέχον υπόλοιπο.</p>
+            </header>
+
+            <div class="card-grid" style="margin-bottom: 24px;">
+                <div class="stat-card glass">
+                    <div class="stat-label">Σύνολο Χρεώσεων</div>
+                    <div class="stat-value" id="totalDebit">...</div>
+                </div>
+                <div class="stat-card glass">
+                    <div class="stat-label">Σύνολο Εισπράξεων</div>
+                    <div class="stat-value" id="totalCredit" style="color: #22c55e;">...</div>
+                </div>
+                <div class="stat-card glass">
+                    <div class="stat-label">Τρέχον Υπόλοιπο</div>
+                    <div class="stat-value" id="currentBalance">...</div>
+                </div>
+            </div>
+
+            <div class="glass" style="padding: 24px; overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Ημ/νία</th>
+                            <th>Εργασία</th>
+                            <th>Παρατηρήσεις</th>
+                            <th class="text-right">Χρέωση</th>
+                            <th class="text-right">Είσπραξη</th>
+                            <th class="text-right">Υπόλοιπο</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ledgerBody">
+                        <tr>
+                            <td colspan="6" style="text-align: center; color: var(--text-muted);">Φόρτωση καρτέλας...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script>
+        function fmtMoney(val) {
+            return Number(val || 0).toLocaleString('el-GR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+        }
+
+        function fmtDate(iso) {
+            if (!iso) return '';
+            const [y, m, d] = iso.split('-');
+            return `${d}/${m}/${y}`;
+        }
+
+        function esc(str) {
+            return String(str ?? '').replace(/[&<>"']/g, s => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[s]));
+        }
+
+        window.addEventListener('user-ready', async (e) => {
+            const user = e.detail;
+            document.getElementById('userName').innerText = user.name;
+            document.getElementById('userRole').innerText = user.role === 'ADMIN' ? 'Διαχειριστής' : 'Πελάτης';
+            if (user.role === 'ADMIN') {
+                document.getElementById('navClients').style.display = 'flex';
+            } else {
+                try {
+                    const data = await ApiClient.get('/clients');
+                    const client = data.clients[0];
+                    if (client && client.drive_link) {
+                        const navFiles = document.getElementById('navFiles');
+                        navFiles.href = client.drive_link;
+                        navFiles.style.display = 'flex';
+                    }
+                } catch (err) { }
+            }
+
+            const tbody = document.getElementById('ledgerBody');
+            try {
+                const ledger = await ApiClient.get('/ledger/my');
+                if (!ledger.connected) {
+                    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color: var(--danger);">${esc(ledger.error || 'Αδυναμία σύνδεσης')}</td></tr>`;
+                    return;
+                }
+                document.getElementById('totalDebit').innerText = fmtMoney(ledger.total_debit);
+                document.getElementById('totalCredit').innerText = fmtMoney(ledger.total_credit);
+                document.getElementById('currentBalance').innerText = fmtMoney(ledger.balance);
+
+                if (!ledger.found || !ledger.entries || ledger.entries.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color: var(--text-muted);">Δεν υπάρχουν καταχωρημένες κινήσεις στην καρτέλα σας.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = ledger.entries.map(row => `
+                    <tr>
+                        <td>${fmtDate(row.entry_date)}</td>
+                        <td><strong>${esc(row.service_type)}</strong></td>
+                        <td style="color: var(--text-muted);">${esc(row.notes || '')}</td>
+                        <td class="text-right">${Number(row.debit) > 0 ? fmtMoney(row.debit) : '-'}</td>
+                        <td class="text-right" style="color: #22c55e;">${Number(row.credit) > 0 ? fmtMoney(row.credit) : '-'}</td>
+                        <td class="text-right"><strong>${fmtMoney(row.running_balance)}</strong></td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color: var(--danger);">Σφάλμα φόρτωσης καρτέλας.</td></tr>`;
+            }
+        });
+    </script>
+</body>
+
+</html>

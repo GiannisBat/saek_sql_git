@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="el">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ημερολόγιο | PayrollTeamApp</title>
+    <link rel="stylesheet" href="css/app.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="js/theme.js"></script>
+    <style>
+        .nav-item {
+            padding: 12px 16px;
+            color: var(--text-muted);
+            text-decoration: none;
+            border-radius: 8px;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.2s;
+        }
+
+        .nav-item:hover,
+        .nav-item.active {
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--primary);
+        }
+
+        /* Compact Monthly Calendar Card */
+        .calendar-widget {
+            padding: 12px 16px;
+            margin-bottom: 12px;
+            border-radius: 12px;
+            max-width: 740px;
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .calendar-nav-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .calendar-title {
+            font-size: 16px;
+            font-weight: 700;
+            text-transform: capitalize;
+            min-width: 150px;
+            display: inline-block;
+        }
+
+        .cal-nav-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            color: var(--text-main);
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+
+        .cal-nav-btn:hover {
+            background: rgba(99, 102, 241, 0.15);
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .cal-today-btn {
+            background: rgba(99, 102, 241, 0.12);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            color: var(--primary);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .cal-today-btn:hover {
+            background: var(--primary);
+            color: #ffffff;
+        }
+
+        .calendar-weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            text-align: center;
+            font-weight: 600;
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+            padding-bottom: 4px;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+        }
+
+        .calendar-day {
+            height: 32px;
+            padding: 2px 2px;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-evenly;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: all 0.15s ease;
+            user-select: none;
+            position: relative;
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .calendar-day:hover {
+            background: rgba(99, 102, 241, 0.12);
+            border-color: rgba(99, 102, 241, 0.35);
+        }
+
+        .calendar-day.other-month {
+            opacity: 0.25;
+        }
+
+        .calendar-day.today {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        .calendar-day.today .day-number {
+            color: var(--primary);
+            font-weight: 700;
+        }
+
+        .calendar-day.selected {
+            background: var(--primary) !important;
+            border-color: var(--primary) !important;
+            color: #ffffff !important;
+            box-shadow: 0 2px 8px rgba(99, 102, 241, 0.35);
+        }
+
+        .calendar-day.selected .day-number {
+            color: #ffffff !important;
+            font-weight: 700;
+        }
+
+        .calendar-day.selected .day-dot {
+            background: #ffffff !important;
+        }
+
+        .day-number {
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 1;
+        }
+
+        .day-dots-container {
+            display: flex;
+            gap: 2px;
+            align-items: center;
+            justify-content: center;
+            min-height: 5px;
+            flex-wrap: nowrap;
+        }
+
+        .day-dot {
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .day-more-count {
+            font-size: 8px;
+            font-weight: 700;
+            line-height: 1;
+            opacity: 0.8;
+        }
+
+        /* Compact Action bar & controls */
+        .calendar-actions-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+            max-width: 740px;
+        }
+
+        .filter-status-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 14px;
+            background: rgba(99, 102, 241, 0.12);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            border-radius: 8px;
+            margin-bottom: 12px;
+            font-size: 13px;
+            gap: 10px;
+            max-width: 740px;
+        }
+
+        /* Compact Section Headings */
+        .events-section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 14px 0 8px 0;
+            padding-bottom: 2px;
+        }
+
+        .events-section-title {
+            font-size: 15px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .count-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1px 7px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 700;
+            background: rgba(99, 102, 241, 0.15);
+            color: var(--primary);
+        }
+
+        /* Compact Event Card Styles */
+        .event-card {
+            padding: 10px 14px;
+            margin-bottom: 8px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            border-radius: 10px;
+            transition: transform 0.15s ease, border-color 0.15s ease;
+            position: relative;
+        }
+
+        .event-card:hover {
+            transform: translateY(-1px);
+            border-color: rgba(99, 102, 241, 0.35);
+        }
+
+        .event-card.past-event {
+            opacity: 0.75;
+        }
+
+        .event-card.past-event:hover {
+            opacity: 1;
+        }
+
+        .event-type-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .event-badge {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 5px;
+            font-size: 10px;
+            font-weight: 600;
+            margin-right: 4px;
+        }
+
+        .btn-delete-event {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 14px;
+            padding: 4px 6px;
+            border-radius: 5px;
+            transition: all 0.2s;
+            margin-left: 6px;
+        }
+
+        .btn-delete-event:hover {
+            color: var(--danger);
+            background: rgba(239, 68, 68, 0.12);
+            border-color: rgba(239, 68, 68, 0.2);
+        }
+
+        .btn-toggle-past {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            color: var(--text-main);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+
+        .btn-toggle-past:hover,
+        .btn-toggle-past.active {
+            background: rgba(99, 102, 241, 0.15);
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        @media (max-width: 640px) {
+            .calendar-day {
+                height: 28px;
+            }
+            .day-number {
+                font-size: 10px;
+            }
+            .calendar-weekdays {
+                font-size: 9px;
+            }
+            .event-card {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 8px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <center><img src="./images/logo900x550.png" height="122" width="200" alt="Logo"></center><br><br>
+            <nav style="flex: 1;">
+                <a href="dashboard.html" class="nav-item">Αρχική</a>
+                <a href="clients.html" class="nav-item" id="navClients" style="display: none;">Πελάτες</a>
+                <a href="calendar.html" class="nav-item active">Ημερολόγιο</a>
+                <a href="messages.html" class="nav-item">Μηνύματα</a>
+                <a href="notifications.html" class="nav-item">Ειδοποιήσεις</a>
+                <a href="account-ledger.html" class="nav-item" id="navLedger" style="display: none;">Καρτέλα Λογαριασμού</a>
+                <a href="#" id="navFiles" class="nav-item" target="_blank" rel="noopener" style="display: none;">📁 Αρχεία</a>
+            </nav>
+            <div style="border-top: 1px solid var(--glass-border); padding-top: 16px;">
+                <div id="userName" style="font-weight: 600; margin-bottom: 4px;">...</div>
+                <div id="userRole" style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">...</div>
+                <button id="themeToggle" class="theme-btn" onclick="toggleTheme()"></button>
+                <button class="btn btn-primary" onclick="logout()" style="padding: 8px;">Αποσύνδεση</button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content" style="padding: 20px 28px;">
+            <header style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <div>
+                    <h1 style="font-size: 22px; margin-bottom: 2px;">Ημερολόγιο</h1>
+                    <p style="color: var(--text-muted); font-size: 13px;">Μηνιαία επισκόπηση, ραντεβού και προγραμματισμένες ειδοποιήσεις.</p>
+                </div>
+                <button class="btn btn-primary" id="addEventBtn" onclick="openModal()"
+                    style="width: auto; padding: 7px 16px; font-size: 13px; display: none;">+ Νέο Γεγονός</button>
+            </header>
+
+            <!-- Compact Monthly Calendar Widget -->
+            <div class="calendar-widget glass">
+                <div class="calendar-header">
+                    <div class="calendar-nav-group">
+                        <button class="cal-nav-btn" onclick="navigateCalendarMonth(-1)" title="Προηγούμενος μήνας">‹</button>
+                        <button class="cal-nav-btn" onclick="navigateCalendarMonth(1)" title="Επόμενος μήνας">›</button>
+                        <span class="calendar-title" id="calendarTitle">...</span>
+                    </div>
+                    <div style="display: flex; gap: 6px; align-items: center;">
+                        <button class="cal-today-btn" onclick="jumpToToday()">Σήμερα</button>
+                    </div>
+                </div>
+
+                <!-- Weekday Names Row -->
+                <div class="calendar-weekdays">
+                    <div>Δευ</div>
+                    <div>Τρί</div>
+                    <div>Τετ</div>
+                    <div>Πέμ</div>
+                    <div>Παρ</div>
+                    <div>Σάβ</div>
+                    <div>Κυρ</div>
+                </div>
+
+                <!-- Calendar Days Grid -->
+                <div class="calendar-grid" id="calendarGrid">
+                    <!-- Injected by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Action Bar: Past Events Toggle & Active Filter -->
+            <div class="calendar-actions-bar">
+                <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                    <!-- Button for past dates / notifications -->
+                    <button id="togglePastBtn" class="btn-toggle-past" onclick="togglePastEvents()">
+                        <span>🕒</span>
+                        <span id="pastBtnText">Περασμένες ειδοποιήσεις (0)</span>
+                    </button>
+                    <button id="clearFilterBtn" class="btn-toggle-past" onclick="clearDateFilter()" style="display: none;">
+                        <span>✕</span>
+                        <span>Επαναφορά όλων</span>
+                    </button>
+                </div>
+                <div id="calendarLegend" style="display: flex; gap: 12px; font-size: 11px; color: var(--text-muted); align-items: center; flex-wrap: wrap;">
+                    <span style="display: flex; align-items: center; gap: 5px;">
+                        <span style="width: 7px; height: 7px; border-radius: 50%; background: #6366f1; display: inline-block;"></span> Ραντεβού
+                    </span>
+                    <span style="display: flex; align-items: center; gap: 5px;">
+                        <span style="width: 7px; height: 7px; border-radius: 50%; background: #ef4444; display: inline-block;"></span> Προθεσμία
+                    </span>
+                    <span style="display: flex; align-items: center; gap: 5px;">
+                        <span style="width: 7px; height: 7px; border-radius: 50%; background: #f59e0b; display: inline-block;"></span> Υπενθύμιση
+                    </span>
+                </div>
+            </div>
+
+            <!-- Filter Status Banner (shown when a day is selected) -->
+            <div id="filterBanner" class="filter-status-banner" style="display: none;">
+                <div>
+                    <strong>🗓️ Επιλεγμένη Ημερομηνία:</strong> <span id="filterBannerDate"></span>
+                </div>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                    <button class="btn btn-primary" id="addEventForDateBtn" onclick="openModalForSelectedDate()" style="padding: 4px 10px; font-size: 12px; width: auto; display: none;">+ Προσθήκη στην ημέρα</button>
+                    <button class="cal-nav-btn" onclick="clearDateFilter()" title="Κλείσιμο φίλτρου" style="width: 24px; height: 24px; font-size: 12px;">✕</button>
+                </div>
+            </div>
+
+            <!-- Dynamic Events List Container -->
+            <div id="eventsListContainer">
+                <!-- Injected by JavaScript -->
+            </div>
+        </main>
+    </div>
+
+    <!-- New Event Modal -->
+    <div id="eventModal"
+        style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center; padding: 20px;">
+        <div class="glass" style="width: 100%; max-width: 520px; padding: 28px; max-height: 90vh; overflow-y: auto;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h2 style="font-size: 18px;">Νέο Γεγονός</h2>
+                <button onclick="closeModal()"
+                    style="background: transparent; border: none; color: var(--text-muted); font-size: 24px; cursor: pointer; line-height: 1;">&times;</button>
+            </div>
+            <form id="eventForm">
+                <div class="form-group">
+                    <label class="form-label">Τίτλος *</label>
+                    <input type="text" id="eTitle" class="form-input" required placeholder="π.χ. Ραντεβού με πελάτη">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Τύπος *</label>
+                    <select id="eType" class="form-input" required style="cursor: pointer;">
+                        <option value="APPOINTMENT">📅 Ραντεβού</option>
+                        <option value="DEADLINE">⏰ Προθεσμία</option>
+                        <option value="REMINDER">🔔 Υπενθύμιση</option>
+                    </select>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                    <div class="form-group">
+                        <label class="form-label">Ημερομηνία *</label>
+                        <input type="date" id="eDate" class="form-input" required>
+                    </div>
+                    <div class="form-group" id="timeGroup">
+                        <label class="form-label">Ώρα</label>
+                        <input type="time" id="eTime" class="form-input" value="09:00">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                        <input type="checkbox" id="eAllDay" onchange="toggleAllDay(this)"
+                            style="width: 16px; height: 16px; accent-color: var(--primary);">
+                        <span class="form-label" style="margin: 0;">Ολοήμερο γεγονός</span>
+                    </label>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Περιγραφή</label>
+                    <textarea id="eDesc" class="form-input" rows="3" style="resize: vertical;"
+                        placeholder="Προαιρετικές σημειώσεις..."></textarea>
+                </div>
+                <div class="form-group" id="assignGroup">
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                        <input type="checkbox" id="eAssignAll"
+                            style="width: 16px; height: 16px; accent-color: var(--primary);">
+                        <span class="form-label" style="margin: 0;">Ανάθεση σε όλους τους πελάτες</span>
+                    </label>
+                </div>
+                <div id="eError" style="color: var(--danger); font-size: 13px; margin-bottom: 12px; display: none;">
+                </div>
+                <div style="display: flex; gap: 12px;">
+                    <button type="button" class="btn" onclick="closeModal()"
+                        style="background: transparent; border: 1px solid var(--glass-border);">Ακύρωση</button>
+                    <button type="submit" class="btn btn-primary" id="eSubmitBtn">💾 Αποθήκευση</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script>
+        // State variables
+        let currentUser = null;
+        let allEvents = [];
+        let viewDate = new Date(); // controls month/year displayed on calendar
+        let selectedDateKey = null; // 'YYYY-MM-DD' filter
+        let showPastEvents = false;
+
+        const GREEK_MONTHS = [
+            'Ιανουάριος', 'Φεβρουάριος', 'Μάρτιος', 'Απρίλιος',
+            'Μάιος', 'Ιούνιος', 'Ιούλιος', 'Αύγουστος',
+            'Σεπτέμβριος', 'Οκτώβριος', 'Νοέμβριος', 'Δεκέμβριος'
+        ];
+
+        const GREEK_MONTHS_GEN = [
+            'Ιανουαρίου', 'Φεβρουαρίου', 'Μαρτίου', 'Απριλίου',
+            'Μαΐου', 'Ιουνίου', 'Ιουλίου', 'Αυγούστου',
+            'Σεπτεμβρίου', 'Οκτωβρίου', 'Νοεμβρίου', 'Δεκεμβρίου'
+        ];
+
+        const GREEK_WEEKDAYS_FULL = [
+            'Κυριακή', 'Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο'
+        ];
+
+        window.addEventListener('user-ready', async (e) => {
+            currentUser = e.detail;
+            document.getElementById('userName').innerText = currentUser.name;
+            document.getElementById('userRole').innerText = currentUser.role === 'ADMIN' ? 'Διαχειριστής' : 'Πελάτης';
+
+            if (currentUser.role === 'ADMIN') {
+                document.getElementById('navClients').style.display = 'flex';
+                document.getElementById('addEventBtn').style.display = 'block';
+                const addDateBtn = document.getElementById('addEventForDateBtn');
+                if (addDateBtn) addDateBtn.style.display = 'block';
+            } else {
+                document.getElementById('navClients').style.display = 'none';
+                document.getElementById('navLedger').style.display = 'flex';
+                try {
+                    const data = await ApiClient.get('/clients');
+                    const client = data.clients && data.clients[0];
+                    if (client && client.drive_link) {
+                        const navFiles = document.getElementById('navFiles');
+                        navFiles.href = client.drive_link;
+                        navFiles.style.display = 'flex';
+                    }
+                } catch (err) {}
+            }
+
+            loadEvents();
+        });
+
+        // Helper: Convert date object or string into YYYY-MM-DD string
+        function toDateKey(dateVal) {
+            if (!dateVal) return '';
+            const d = (dateVal instanceof Date) ? dateVal : new Date(dateVal);
+            if (isNaN(d.getTime())) return '';
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function formatGreekDate(dateVal) {
+            const d = (dateVal instanceof Date) ? dateVal : new Date(dateVal);
+            if (isNaN(d.getTime())) return '';
+            return `${GREEK_WEEKDAYS_FULL[d.getDay()]}, ${d.getDate()} ${GREEK_MONTHS_GEN[d.getMonth()]} ${d.getFullYear()}`;
+        }
+
+        function formatEventTime(ev, dateObj) {
+            if (ev.all_day) return 'Όλη μέρα';
+            const d = dateObj || new Date(ev.start_at);
+            return d.toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function getTypeInfo(type) {
+            switch (type) {
+                case 'APPOINTMENT':
+                    return {
+                        label: 'Ραντεβού',
+                        icon: '📅',
+                        color: '#6366f1',
+                        bg: 'rgba(99, 102, 241, 0.15)',
+                        text: '#818cf8'
+                    };
+                case 'DEADLINE':
+                    return {
+                        label: 'Προθεσμία',
+                        icon: '⏰',
+                        color: '#ef4444',
+                        bg: 'rgba(239, 68, 68, 0.15)',
+                        text: '#f87171'
+                    };
+                case 'REMINDER':
+                default:
+                    return {
+                        label: 'Υπενθύμιση',
+                        icon: '🔔',
+                        color: '#f59e0b',
+                        bg: 'rgba(245, 158, 11, 0.15)',
+                        text: '#fbbf24'
+                    };
+            }
+        }
+
+        async function loadEvents() {
+            try {
+                const urlParams = new URLSearchParams(window.location.search);
+                const clientId = urlParams.get('clientId');
+                const endpoint = clientId ? `/events?clientId=${clientId}` : '/events';
+
+                const data = await ApiClient.get(endpoint);
+                allEvents = data.events || [];
+
+                renderCalendar();
+                renderEventsList();
+            } catch (err) {
+                console.error('Failed to load events:', err);
+                document.getElementById('eventsListContainer').innerHTML = 
+                    `<p style="color: var(--danger); padding: 20px;" class="glass">Σφάλμα κατά τη φόρτωση των γεγονότων.</p>`;
+            }
+        }
+
+        // --- Monthly Calendar Functions ---
+        function renderCalendar() {
+            const year = viewDate.getFullYear();
+            const month = viewDate.getMonth();
+
+            // Header Title
+            document.getElementById('calendarTitle').innerText = `${GREEK_MONTHS[month]} ${year}`;
+
+            // Map events by 'YYYY-MM-DD'
+            const eventsByDate = {};
+            allEvents.forEach(ev => {
+                const key = toDateKey(ev.start_at);
+                if (!eventsByDate[key]) eventsByDate[key] = [];
+                eventsByDate[key].push(ev);
+            });
+
+            const todayKey = toDateKey(new Date());
+
+            // 1st of current month
+            const firstDayOfMonth = new Date(year, month, 1);
+            // In Greece, week begins Monday (index 0). JS returns 0 for Sunday.
+            const startDayOffset = (firstDayOfMonth.getDay() + 6) % 7;
+
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const daysInPrevMonth = new Date(year, month, 0).getDate();
+
+            const grid = document.getElementById('calendarGrid');
+            grid.innerHTML = '';
+
+            // Previous month overflow days
+            for (let i = startDayOffset - 1; i >= 0; i--) {
+                const prevDayNum = daysInPrevMonth - i;
+                const prevDate = new Date(year, month - 1, prevDayNum);
+                const dateKey = toDateKey(prevDate);
+                grid.appendChild(createDayCell(prevDayNum, dateKey, true, eventsByDate[dateKey] || []));
+            }
+
+            // Current month days
+            for (let d = 1; d <= daysInMonth; d++) {
+                const curDate = new Date(year, month, d);
+                const dateKey = toDateKey(curDate);
+                grid.appendChild(createDayCell(d, dateKey, false, eventsByDate[dateKey] || [], dateKey === todayKey));
+            }
+
+            // Next month overflow days (complete 35 or 42 grid cells)
+            const totalCells = startDayOffset + daysInMonth;
+            const remaining = (totalCells % 7 === 0) ? 0 : 7 - (totalCells % 7);
+            for (let n = 1; n <= remaining; n++) {
+                const nextDate = new Date(year, month + 1, n);
+                const dateKey = toDateKey(nextDate);
+                grid.appendChild(createDayCell(n, dateKey, true, eventsByDate[dateKey] || []));
+            }
+        }
+
+        function createDayCell(dayNumber, dateKey, isOtherMonth, dayEvents, isToday = false) {
+            const cell = document.createElement('div');
+            cell.className = 'calendar-day';
+            if (isOtherMonth) cell.classList.add('other-month');
+            if (isToday) cell.classList.add('today');
+            if (dateKey === selectedDateKey) cell.classList.add('selected');
+
+            // Day number label
+            const numEl = document.createElement('div');
+            numEl.className = 'day-number';
+            numEl.innerText = dayNumber;
+            cell.appendChild(numEl);
+
+            // Event dots container
+            const dotsEl = document.createElement('div');
+            dotsEl.className = 'day-dots-container';
+
+            if (dayEvents.length > 0) {
+                const maxDots = 3;
+                const showEvents = dayEvents.slice(0, maxDots);
+                showEvents.forEach(ev => {
+                    const dot = document.createElement('span');
+                    dot.className = 'day-dot';
+                    const info = getTypeInfo(ev.type);
+                    dot.style.backgroundColor = info.color;
+                    dotsEl.appendChild(dot);
+                });
+                if (dayEvents.length > maxDots) {
+                    const more = document.createElement('span');
+                    more.className = 'day-more-count';
+                    more.innerText = `+${dayEvents.length - maxDots}`;
+                    dotsEl.appendChild(more);
+                }
+            }
+            cell.appendChild(dotsEl);
+
+            // Day click handler: toggle date filter
+            cell.onclick = () => {
+                if (isOtherMonth) {
+                    // Navigate to that month
+                    const [y, m] = dateKey.split('-').map(Number);
+                    viewDate = new Date(y, m - 1, 1);
+                }
+
+                if (selectedDateKey === dateKey) {
+                    selectedDateKey = null; // deselect
+                } else {
+                    selectedDateKey = dateKey;
+                }
+
+                renderCalendar();
+                renderEventsList();
+            };
+
+            return cell;
+        }
+
+        function navigateCalendarMonth(direction) {
+            viewDate.setMonth(viewDate.getMonth() + direction);
+            renderCalendar();
+        }
+
+        function jumpToToday() {
+            viewDate = new Date();
+            selectedDateKey = null;
+            renderCalendar();
+            renderEventsList();
+        }
+
+        function clearDateFilter() {
+            selectedDateKey = null;
+            renderCalendar();
+            renderEventsList();
+        }
+
+        function togglePastEvents() {
+            showPastEvents = !showPastEvents;
+            renderEventsList();
+        }
+
+        function openModalForSelectedDate() {
+            openModal(selectedDateKey);
+        }
+
+        // --- Event List Rendering ---
+        function renderEventsList() {
+            const container = document.getElementById('eventsListContainer');
+            const todayKey = toDateKey(new Date());
+
+            // Separate events into: Today, Future, Past
+            const todayEvents = [];
+            const futureEvents = [];
+            const pastEvents = [];
+
+            allEvents.forEach(ev => {
+                const evKey = toDateKey(ev.start_at);
+                if (evKey === todayKey) {
+                    todayEvents.push(ev);
+                } else if (evKey > todayKey) {
+                    futureEvents.push(ev);
+                } else {
+                    pastEvents.push(ev);
+                }
+            });
+
+            // Sort chronological:
+            // Today: ascending start_at
+            todayEvents.sort((a, b) => new Date(a.start_at) - new Date(b.start_at));
+            // Future: ascending start_at (soonest first)
+            futureEvents.sort((a, b) => new Date(a.start_at) - new Date(b.start_at));
+            // Past: descending start_at (most recent past first)
+            pastEvents.sort((a, b) => new Date(b.start_at) - new Date(a.start_at));
+
+            // Update Past Button Text & State
+            const pastBtn = document.getElementById('togglePastBtn');
+            const pastBtnText = document.getElementById('pastBtnText');
+            if (showPastEvents) {
+                pastBtn.classList.add('active');
+                pastBtnText.innerText = `Απόκρυψη περασμένων (${pastEvents.length})`;
+            } else {
+                pastBtn.classList.remove('active');
+                pastBtnText.innerText = `Περασμένες ειδοποιήσεις (${pastEvents.length})`;
+            }
+
+            // Filter Banner & Reset button update
+            const filterBanner = document.getElementById('filterBanner');
+            const clearFilterBtn = document.getElementById('clearFilterBtn');
+            if (selectedDateKey) {
+                filterBanner.style.display = 'flex';
+                clearFilterBtn.style.display = 'inline-flex';
+                const parts = selectedDateKey.split('-').map(Number);
+                const dObj = new Date(parts[0], parts[1] - 1, parts[2]);
+                document.getElementById('filterBannerDate').innerText = formatGreekDate(dObj);
+            } else {
+                filterBanner.style.display = 'none';
+                clearFilterBtn.style.display = 'none';
+            }
+
+            // Case A: A specific date is selected on the calendar
+            if (selectedDateKey) {
+                const dayFilteredEvents = allEvents.filter(ev => toDateKey(ev.start_at) === selectedDateKey);
+                dayFilteredEvents.sort((a, b) => new Date(a.start_at) - new Date(b.start_at));
+
+                let html = `
+                    <div class="events-section-header">
+                        <div class="events-section-title">
+                            <span>📅 Γεγονότα ημέρας</span>
+                            <span class="count-pill">${dayFilteredEvents.length}</span>
+                        </div>
+                    </div>
+                `;
+
+                if (dayFilteredEvents.length === 0) {
+                    html += `
+                        <div class="glass" style="padding: 20px; text-align: center; color: var(--text-muted); border-radius: 10px;">
+                            <p style="margin-bottom: 10px; font-size: 14px;">Δεν υπάρχουν προγραμματισμένα γεγονότα ή ειδοποιήσεις για αυτή την ημερομηνία.</p>
+                            ${currentUser && currentUser.role === 'ADMIN' ? 
+                                `<button class="btn btn-primary" onclick="openModalForSelectedDate()" style="width: auto; margin: 0 auto; padding: 6px 14px; font-size: 12px;">+ Προσθήκη Γεγονότος</button>` 
+                                : ''}
+                        </div>
+                    `;
+                } else {
+                    html += dayFilteredEvents.map(ev => renderEventCardHtml(ev)).join('');
+                }
+
+                container.innerHTML = html;
+                return;
+            }
+
+            // Case B: Default View (Today first, then Future, and toggleable Past)
+            let html = '';
+
+            // --- 1. TODAY'S EVENTS (Σήμερα) ---
+            html += `
+                <div class="events-section-header">
+                    <div class="events-section-title">
+                        <span>📅 Σήμερα (${formatGreekDate(new Date())})</span>
+                        <span class="count-pill">${todayEvents.length}</span>
+                    </div>
+                </div>
+            `;
+            if (todayEvents.length === 0) {
+                html += `
+                    <div class="glass" style="padding: 14px 18px; color: var(--text-muted); border-radius: 10px; margin-bottom: 14px; font-size: 13px;">
+                        ✨ Δεν υπάρχουν προγραμματισμένες ειδοποιήσεις ή γεγονότα για σήμερα.
+                    </div>
+                `;
+            } else {
+                html += todayEvents.map(ev => renderEventCardHtml(ev, false, true)).join('');
+            }
+
+            // --- 2. FUTURE EVENTS (Επερχόμενες Ημερομηνίες) ---
+            html += `
+                <div class="events-section-header" style="margin-top: 18px;">
+                    <div class="events-section-title">
+                        <span>🗓️ Επερχόμενες Ημερομηνίες</span>
+                        <span class="count-pill">${futureEvents.length}</span>
+                    </div>
+                </div>
+            `;
+            if (futureEvents.length === 0) {
+                html += `
+                    <div class="glass" style="padding: 14px 18px; color: var(--text-muted); border-radius: 10px; font-size: 13px;">
+                        Δεν υπάρχουν μελλοντικά γεγονότα.
+                    </div>
+                `;
+            } else {
+                html += futureEvents.map(ev => renderEventCardHtml(ev, false, false)).join('');
+            }
+
+            // --- 3. PAST EVENTS (Περασμένες Ημερομηνίες) ---
+            if (showPastEvents) {
+                html += `
+                    <div id="pastEventsSection" style="margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--glass-border);">
+                        <div class="events-section-header">
+                            <div class="events-section-title" style="color: var(--text-muted);">
+                                <span>🕒 Περασμένες Ημερομηνίες (Ιστορικό)</span>
+                                <span class="count-pill" style="background: rgba(255, 255, 255, 0.08); color: var(--text-muted);">${pastEvents.length}</span>
+                            </div>
+                        </div>
+                `;
+                if (pastEvents.length === 0) {
+                    html += `
+                        <div class="glass" style="padding: 14px 18px; color: var(--text-muted); border-radius: 10px; font-size: 13px;">
+                            Δεν υπάρχουν γεγονότα σε περασμένες ημερομηνίες.
+                        </div>
+                    `;
+                } else {
+                    html += pastEvents.map(ev => renderEventCardHtml(ev, true, false)).join('');
+                }
+                html += `</div>`;
+            }
+
+            container.innerHTML = html;
+        }
+
+        function renderEventCardHtml(ev, isPast = false, isToday = false) {
+            const date = new Date(ev.start_at);
+            const timeStr = formatEventTime(ev, date);
+            const dateFormatted = formatGreekDate(date);
+            const info = getTypeInfo(ev.type);
+
+            // Assigned clients label for admins
+            let assignedInfo = '';
+            const assignments = ev.assigned_to || ev.assignedTo;
+            if (currentUser && currentUser.role === 'ADMIN' && assignments && assignments.length > 0) {
+                const names = assignments
+                    .map(a => (a.client && a.client.user && a.client.user.name) || (a.client && a.client.company_name))
+                    .filter(Boolean);
+                if (names.length > 0) {
+                    assignedInfo = `<div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">👥 ${names.join(', ')}</div>`;
+                }
+            }
+
+            // Admin delete button
+            const deleteBtn = (currentUser && currentUser.role === 'ADMIN')
+                ? `<button class="btn-delete-event" onclick="deleteEvent('${ev.id}', '${ev.title.replace(/'/g, "\\'")}')" title="Διαγραφή γεγονότος">🗑️</button>`
+                : '';
+
+            const pastBadge = isPast 
+                ? `<span class="event-badge" style="background: rgba(255, 255, 255, 0.08); color: var(--text-muted);">Πέρασε</span>`
+                : (isToday ? `<span class="event-badge" style="background: rgba(99, 102, 241, 0.15); color: var(--primary);">Σήμερα</span>` : '');
+
+            return `
+                <div class="event-card glass ${isPast ? 'past-event' : ''}" style="border-left: 3px solid ${info.color};">
+                    <div class="event-type-dot" style="background: ${info.color}"></div>
+                    <div style="flex: 1; min-width: 0;">
+                        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 2px;">
+                            <span class="event-badge" style="background: ${info.bg}; color: ${info.text};">${info.icon} ${info.label}</span>
+                            ${pastBadge}
+                            <span style="font-weight: 700; font-size: 14px;">${ev.title}</span>
+                        </div>
+                        ${ev.description ? `<div style="font-size: 12px; color: var(--text-muted); margin-top: 2px; word-break: break-word;">${ev.description}</div>` : ''}
+                        ${assignedInfo}
+                    </div>
+                    <div style="text-align: right; flex-shrink: 0; display: flex; align-items: center; gap: 6px;">
+                        <div>
+                            <div style="font-weight: 600; font-size: 13px;">${dateFormatted}</div>
+                            <div style="font-size: 11px; color: var(--text-muted);">${timeStr}</div>
+                        </div>
+                        ${deleteBtn}
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- Event Actions & Modal ---
+        async function deleteEvent(id, title) {
+            const confirmed = confirm(`Είστε σίγουροι ότι θέλετε να διαγράψετε το γεγονός "${title}";`);
+            if (!confirmed) return;
+
+            try {
+                await ApiClient.delete(`/events/${id}`);
+                await loadEvents();
+            } catch (err) {
+                alert('Σφάλμα κατά τη διαγραφή: ' + (err.message || 'Παρουσιάστηκε πρόβλημα'));
+            }
+        }
+
+        const modal = document.getElementById('eventModal');
+
+        function openModal(presetDate) {
+            const targetDate = presetDate || new Date().toISOString().split('T')[0];
+            document.getElementById('eventForm').reset();
+            document.getElementById('eDate').value = targetDate;
+            document.getElementById('eTime').value = '09:00';
+            document.getElementById('timeGroup').style.display = 'block';
+            document.getElementById('eError').style.display = 'none';
+            modal.style.display = 'flex';
+        }
+
+        function closeModal() {
+            modal.style.display = 'none';
+        }
+
+        function toggleAllDay(cb) {
+            document.getElementById('timeGroup').style.display = cb.checked ? 'none' : 'block';
+        }
+
+        // Close on backdrop click
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+
+        document.getElementById('eventForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('eSubmitBtn');
+            const errDiv = document.getElementById('eError');
+            btn.disabled = true;
+            btn.innerText = 'Αποθήκευση...';
+            errDiv.style.display = 'none';
+
+            const allDay = document.getElementById('eAllDay').checked;
+            const dateVal = document.getElementById('eDate').value;
+            const timeVal = document.getElementById('eTime').value || '00:00';
+            const startAt = allDay ? dateVal + 'T00:00:00' : dateVal + 'T' + timeVal + ':00';
+
+            try {
+                await ApiClient.post('/events', {
+                    title: document.getElementById('eTitle').value,
+                    type: document.getElementById('eType').value,
+                    startAt: startAt,
+                    allDay: allDay,
+                    description: document.getElementById('eDesc').value || undefined,
+                    assignToAll: document.getElementById('eAssignAll').checked,
+                });
+                closeModal();
+                loadEvents();
+            } catch (err) {
+                errDiv.innerText = err.message || 'Σφάλμα κατά την αποθήκευση';
+                errDiv.style.display = 'block';
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '💾 Αποθήκευση';
+            }
+        };
+    </script>
+</body>
+
+</html>

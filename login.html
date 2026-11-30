@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="el">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Σύνδεση | PayrollTeamApp</title>
+    <link rel="stylesheet" href="css/app.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="js/theme.js"></script>
+</head>
+
+<body class="auth-container">
+    <button id="themeToggle" onclick="toggleTheme()"
+        style="position: fixed; top: 16px; right: 16px; z-index: 100; background: rgba(255,255,255,0.1); border: 1px solid var(--glass-border); border-radius: 8px; padding: 8px 14px; cursor: pointer; color: var(--text-main); font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; font-family: inherit; backdrop-filter: blur(8px);"></button>
+    <div class="auth-card glass">
+        <center><img src="./images/Original Logo 600x900.png" height=300 width=200></center><br><br>
+        <p class="auth-subtitle">Συνδεθείτε στον λογαριασμό σας</p>
+
+        <form id="loginForm">
+            <div class="form-group">
+                <label class="form-label">Email</label>
+                <input type="email" id="email" class="form-input" required placeholder="name@company.com">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Κωδικός Πρόσβασης</label>
+                <input type="password" id="password" class="form-input" required placeholder="••••••••">
+            </div>
+            <div id="errorMsg" style="color: var(--danger); font-size: 13px; margin-bottom: 16px; display: none;"></div>
+            <button type="submit" class="btn btn-primary" id="submitBtn">Σύνδεση</button>
+        </form>
+
+        <div style="margin-top: 24px; text-align: center; font-size: 14px;">
+            <a href="forgot-password.html" style="color: var(--text-muted); text-decoration: none;">Ξεχάσατε τον κωδικό
+                σας;</a>
+        </div>
+        <div style="margin-top: 12px; text-align: center; font-size: 14px;">
+            <span style="color: var(--text-muted);">Δεν έχετε λογαριασμό;</span>
+            <a href="register.html" style="color: var(--primary); text-decoration: none; font-weight: 600;">Εγγραφή</a>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        const form = document.getElementById('loginForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const errorMsg = document.getElementById('errorMsg');
+
+        form.onsubmit = async (e) => {
+            e.preventDefault();
+            errorMsg.style.display = 'none';
+            submitBtn.disabled = true;
+            submitBtn.innerText = 'Παρακαλώ περιμένετε...';
+
+            try {
+                await ApiClient.post('/auth/login', {
+                    email: document.getElementById('email').value,
+                    password: document.getElementById('password').value
+                });
+                window.location.href = 'dashboard.html';
+            } catch (err) {
+                errorMsg.innerText = err.message;
+                errorMsg.style.display = 'block';
+                submitBtn.disabled = false;
+                submitBtn.innerText = 'Σύνδεση';
+            }
+        };
+
+        // Redirect if already logged in
+        (async () => {
+            try {
+                const data = await ApiClient.get('/auth/me');
+                if (data && data.user) window.location.href = 'dashboard.html';
+            } catch (e) { }
+        })();
+    </script>
+</body>
+
+</html>

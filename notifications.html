@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="el">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ειδοποιήσεις | PayrollTeamApp</title>
+    <link rel="stylesheet" href="css/app.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="js/theme.js"></script>
+    <style>
+        .nav-item {
+            padding: 12px 16px;
+            color: var(--text-muted);
+            text-decoration: none;
+            border-radius: 8px;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.2s;
+        }
+
+        .nav-item:hover,
+        .nav-item.active {
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--primary);
+        }
+
+        .notif-item {
+            padding: 20px;
+            border-bottom: 1px solid var(--glass-border);
+            display: flex;
+            gap: 16px;
+            transition: 0.2s;
+        }
+
+        .notif-item.unread {
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .notif-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <center><img src="./images/logo900x550.png" height=122 width=200></center><br><br>
+            <nav style="flex: 1;">
+                <a href="dashboard.html" class="nav-item">Αρχική</a>
+                <a href="clients.html" class="nav-item" id="navClients" style="display: none;">Πελάτες</a>
+                <a href="calendar.html" class="nav-item">Ημερολόγιο</a>
+                <a href="messages.html" class="nav-item">Μηνύματα</a>
+                <a href="notifications.html" class="nav-item active">Ειδοποιήσεις</a>
+                <a href="account-ledger.html" class="nav-item" id="navLedger" style="display: none;">Καρτέλα Λογαριασμού</a>
+                <a href="#" id="navFiles" class="nav-item" target="_blank" rel="noopener" style="display: none;">📁
+                    Αρχεία</a>
+            </nav>
+            <div style="border-top: 1px solid var(--glass-border); padding-top: 16px;">
+                <div id="userName" style="font-weight: 600; margin-bottom: 4px;">...</div>
+                <div id="userRole" style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">...</div>
+                <button id="themeToggle" class="theme-btn" onclick="toggleTheme()"></button>
+                <button class="btn btn-primary" onclick="logout()" style="padding: 8px;">Αποσύνδεση</button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header style="margin-bottom: 32px; display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <h1>Ειδοποιήσεις</h1>
+                    <p style="color: var(--text-muted);">Όλες οι πρόσφατες δραστηριότητες.</p>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button id="sendNotifBtn" class="btn btn-primary" onclick="openSendModal()"
+                        style="width: auto; padding: 10px 20px; display: none;">🔔 Αποστολή</button>
+                    <button class="btn btn-primary" onclick="markAllRead()" style="width: auto; padding: 10px 20px;">Όλα
+                        αναγνωσμένα</button>
+                </div>
+            </header>
+
+            <div class="glass" id="notifList">
+                <p style="padding: 24px; color: var(--text-muted);">Φόρτωση...</p>
+            </div>
+        </main>
+    </div>
+
+    <!-- Send Notification Modal -->
+    <div id="sendModal"
+        style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center; padding: 20px;">
+        <div class="glass" style="width: 100%; max-width: 520px; padding: 32px; max-height: 90vh; overflow-y: auto;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                <h2 style="font-size: 20px;">🔔 Αποστολή Ειδοποίησης</h2>
+                <button onclick="closeSendModal()"
+                    style="background: transparent; border: none; color: var(--text-muted); font-size: 26px; cursor: pointer; line-height: 1;">&times;</button>
+            </div>
+            <form id="sendNotifForm">
+                <!-- Recipient -->
+                <div class="form-group">
+                    <label class="form-label">Προορισμός</label>
+                    <select id="nRecipient" class="form-input" onchange="onRecipientChange()" style="cursor: pointer;">
+                        <option value="all">👥 Όλοι οι πελάτες</option>
+                    </select>
+                </div>
+                <!-- Title -->
+                <div class="form-group">
+                    <label class="form-label">Τίτλος *</label>
+                    <input type="text" id="nTitle" class="form-input" required placeholder="π.χ. Νέο ραντεβού">
+                </div>
+                <!-- Body -->
+                <div class="form-group">
+                    <label class="form-label">Μήνυμα *</label>
+                    <textarea id="nBody" class="form-input" rows="4" required style="resize: vertical;"
+                        placeholder="Περιεχόμενο ειδοποίησης..."></textarea>
+                </div>
+                <!-- Type -->
+                <div class="form-group">
+                    <label class="form-label">Τύπος</label>
+                    <select id="nType" class="form-input" style="cursor: pointer;">
+                        <option value="SYSTEM">⚙️ Σύστημα</option>
+                        <option value="REMINDER">🔔 Υπενθύμιση</option>
+                        <option value="MESSAGE">💬 Μήνυμα</option>
+                    </select>
+                </div>
+                <div id="nError" style="color: var(--danger); font-size: 13px; margin-bottom: 12px; display: none;">
+                </div>
+                <div style="display: flex; gap: 12px;">
+                    <button type="button" class="btn" onclick="closeSendModal()"
+                        style="background: transparent; border: 1px solid var(--glass-border);">Ακύρωση</button>
+                    <button type="submit" class="btn btn-primary" id="nSubmitBtn">🔔 Αποστολή</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script>
+        window.addEventListener('user-ready', async (e) => {
+            const user = e.detail;
+            document.getElementById('userName').innerText = user.name;
+            document.getElementById('userRole').innerText = user.role === 'ADMIN' ? 'Διαχειριστής' : 'Πελάτης';
+            if (user.role === 'ADMIN') {
+                document.getElementById('navClients').style.display = 'flex';
+                document.getElementById('sendNotifBtn').style.display = 'block';
+                loadClients();
+            } else {
+                document.getElementById('navLedger').style.display = 'flex';
+                // Show OneDrive link if client has one
+                try {
+                    const data = await ApiClient.get('/clients');
+                    const client = data.clients[0];
+                    if (client && client.drive_link) {
+                        const navFiles = document.getElementById('navFiles');
+                        navFiles.href = client.drive_link;
+                        navFiles.style.display = 'flex';
+                    }
+                } catch (e) { }
+            }
+            loadNotifications();
+        });
+
+        async function loadNotifications() {
+            try {
+                const data = await ApiClient.get('/notifications');
+                const list = document.getElementById('notifList');
+                if (data.notifications.length === 0) {
+                    list.innerHTML = '<p style="padding: 24px; color: var(--text-muted);">Δεν υπάρχουν ειδοποιήσεις.</p>';
+                } else {
+                    list.innerHTML = data.notifications.map(n => `
+                        <div class="notif-item ${n.read ? '' : 'unread'}" onclick="markRead('${n.id}')">
+                            <div style="flex: 1;">
+                                <div style="font-weight: 700;">${n.title}</div>
+                                <div style="font-size: 14px; color: var(--text-muted); margin-top: 4px;">${n.body}</div>
+                                <div style="font-size: 11px; color: var(--text-muted); margin-top: 8px;">${new Date(n.created_at).toLocaleString()}</div>
+                            </div>
+                            ${n.link ? `<a href="${n.link}" class="btn" style="width: auto; height: fit-content; padding: 6px 12px; font-size: 12px;">Προβολή</a>` : ''}
+                        </div>
+                    `).join('');
+                }
+            } catch (e) { }
+        }
+
+        async function markRead(id) {
+            try {
+                await ApiClient.patch(`/notifications/${id}/read`);
+                loadNotifications();
+            } catch (e) { }
+        }
+
+        async function markAllRead() {
+            try {
+                await ApiClient.patch('/notifications/read-all');
+                loadNotifications();
+            } catch (e) { }
+        }
+
+        // ─── Send Notification (Admin) ──────────────────────────
+        let clientsCache = [];
+
+        async function loadClients() {
+            try {
+                const data = await ApiClient.get('/clients');
+                clientsCache = data.clients;
+                const sel = document.getElementById('nRecipient');
+                // Keep the 'all' option, add individual clients
+                sel.innerHTML = '<option value="all">👥 Όλοι οι πελάτες</option>';
+                data.clients.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c.user.id;
+                    opt.textContent = '👤 ' + c.user.name + ' (' + c.user.email + ')';
+                    sel.appendChild(opt);
+                });
+            } catch (e) { }
+        }
+
+        const sendModal = document.getElementById('sendModal');
+
+        function openSendModal() {
+            document.getElementById('sendNotifForm').reset();
+            document.getElementById('nError').style.display = 'none';
+            sendModal.style.display = 'flex';
+        }
+
+        function closeSendModal() {
+            sendModal.style.display = 'none';
+        }
+
+        sendModal.addEventListener('click', (e) => {
+            if (e.target === sendModal) closeSendModal();
+        });
+
+        document.getElementById('sendNotifForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('nSubmitBtn');
+            const errDiv = document.getElementById('nError');
+            btn.disabled = true;
+            btn.innerText = 'Αποστολή...';
+            errDiv.style.display = 'none';
+
+            const recipient = document.getElementById('nRecipient').value;
+            const payload = {
+                title: document.getElementById('nTitle').value,
+                body: document.getElementById('nBody').value,
+                type: document.getElementById('nType').value,
+            };
+
+            try {
+                if (recipient === 'all') {
+                    await ApiClient.post('/notifications/broadcast', payload);
+                } else {
+                    await ApiClient.post(`/notifications/send/${recipient}`, payload);
+                }
+                closeSendModal();
+                loadNotifications();
+            } catch (err) {
+                errDiv.innerText = err.message;
+                errDiv.style.display = 'block';
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '🔔 Αποστολή';
+            }
+        };
+    </script>
+</body>
+
+</html>

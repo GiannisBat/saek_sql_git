@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Προφίλ Πελάτη | PayrollTeamApp</title>
+    <link rel="stylesheet" href="css/app.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="js/theme.js"></script>
+    <style>
+        .nav-item {
+            padding: 12px 16px;
+            color: var(--text-muted);
+            text-decoration: none;
+            border-radius: 8px;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.2s;
+        }
+        .nav-item:hover, .nav-item.active {
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--primary);
+        }
+        .profile-form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .profile-form-grid .full-width {
+            grid-column: 1 / -1;
+        }
+        @media (max-width: 640px) {
+            .profile-form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .action-bar {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .info-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(99,102,241,0.1);
+            color: var(--primary);
+            border-radius: 20px;
+            padding: 4px 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <center><img src="./images/logo900x550.png" height=122 width=200></center><br><br>
+            <nav style="flex: 1;">
+                <a href="dashboard.html" class="nav-item">Dashboard</a>
+                <a href="clients.html" class="nav-item active">Πελάτες</a>
+                <a href="calendar.html" class="nav-item">Ημερολόγιο</a>
+                <a href="messages.html" class="nav-item">Μηνύματα</a>
+                <a href="notifications.html" class="nav-item">Ειδοποιήσεις</a>
+            </nav>
+            <div style="border-top: 1px solid var(--glass-border); padding-top: 16px;">
+                <div id="userName" style="font-weight: 600; margin-bottom: 4px;">...</div>
+                <div id="userRole" style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">...</div>
+                <button id="themeToggle" class="theme-btn" onclick="toggleTheme()"></button>
+                <button class="btn btn-primary" onclick="logout()" style="padding: 8px;">Αποσύνδεση</button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+
+            <!-- Back + breadcrumb -->
+            <div style="margin-bottom: 24px; display: flex; align-items: center; gap: 12px;">
+                <a href="clients.html" class="btn btn-secondary" style="width: auto; padding: 8px 16px; font-size: 13px;">
+                    ← Πίσω στους Πελάτες
+                </a>
+                <span style="color: var(--text-muted); font-size: 13px;">/ Προφίλ Πελάτη</span>
+            </div>
+
+            <!-- Loading state -->
+            <div id="loadingState" class="glass" style="padding: 40px; text-align: center; color: var(--text-muted);">
+                Φόρτωση...
+            </div>
+
+            <!-- Profile section (hidden until loaded) -->
+            <div id="profileSection" style="display: none;">
+
+                <!-- Profile Header Card -->
+                <div class="glass" style="margin-bottom: 24px;">
+                    <div class="profile-header">
+                        <div class="profile-avatar" id="avatarCircle">?</div>
+                        <div style="flex: 1;">
+                            <h1 id="profileName" style="font-size: 24px; margin-bottom: 4px;"></h1>
+                            <div id="profileEmail" style="color: var(--text-muted); font-size: 14px; margin-bottom: 8px;"></div>
+                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                <span class="info-pill">Πελάτης</span>
+                                <span class="info-pill" id="profileCompany" style="display: none;"></span>
+                                <span class="info-pill" id="profileMember"></span>
+                            </div>
+                        </div>
+                        <div class="action-bar">
+                            <a id="btnMessage" href="#" class="btn btn-primary" style="width: auto; padding: 8px 18px; font-size: 13px;">
+                                💬 Μήνυμα
+                            </a>
+                            <a id="btnCalendar" href="#" class="btn btn-secondary" style="width: auto; padding: 8px 18px; font-size: 13px;">
+                                📅 Ημερολόγιο
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Edit Form Card -->
+                <div class="glass" style="padding: 28px; margin-bottom: 24px;">
+                    <h3 style="margin-bottom: 24px; font-size: 16px;">Επεξεργασία Στοιχείων</h3>
+                    <form id="profileForm">
+                        <div class="profile-form-grid">
+                            <div class="form-group">
+                                <label class="form-label">Ονοματεπώνυμο</label>
+                                <input type="text" id="fName" class="form-input" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Email <span style="font-size:11px; color:var(--text-muted);">(μη επεξεργάσιμο)</span></label>
+                                <input type="email" id="fEmail" class="form-input" readonly
+                                    style="opacity: 0.6; cursor: not-allowed;">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Τηλέφωνο</label>
+                                <input type="tel" id="fPhone" class="form-input" placeholder="π.χ. 69XXXXXXXX">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Εταιρεία</label>
+                                <input type="text" id="fCompany" class="form-input">
+                            </div>
+                            <div class="form-group full-width">
+                                <label class="form-label">OneDrive Σύνδεσμος</label>
+                                <input type="url" id="fDriveLink" class="form-input" placeholder="https://onedrive.live.com/...">
+                            </div>
+                            <div class="form-group full-width">
+                                <label class="form-label">Σημειώσεις</label>
+                                <textarea id="fNotes" class="form-input" rows="4"
+                                    style="resize: vertical;" placeholder="Προσωπικές σημειώσεις για τον πελάτη..."></textarea>
+                            </div>
+                        </div>
+
+                        <div style="display: flex; align-items: center; gap: 16px; margin-top: 8px;">
+                            <button type="submit" class="btn btn-primary" id="saveBtn" style="width: auto; padding: 10px 28px;">
+                                💾 Αποθήκευση Αλλαγών
+                            </button>
+                            <div id="successMsg" class="success-msg">✓ Αποθηκεύτηκε!</div>
+                            <div id="errorMsg" style="color: var(--danger); font-size: 13px; font-weight: 600; display: none;"></div>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Danger Zone -->
+                <div class="glass" style="padding: 24px; border: 1px solid rgba(239,68,68,0.25);">
+                    <h3 style="color: var(--danger); margin-bottom: 8px; font-size: 14px;">Ζώνη Κινδύνου</h3>
+                    <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 16px;">
+                        Η διαγραφή αυτού του πελάτη είναι μη αναστρέψιμη. Όλα τα δεδομένα του θα διαγραφούν οριστικά.
+                    </p>
+                    <button class="btn btn-danger" id="deleteBtn" style="width: auto; padding: 8px 20px;" onclick="confirmDelete()">
+                        🗑 Διαγραφή Πελάτη
+                    </button>
+                </div>
+
+            </div>
+
+            <!-- Error state -->
+            <div id="errorState" style="display: none;" class="glass">
+                <div style="padding: 40px; text-align: center;">
+                    <div style="font-size: 40px; margin-bottom: 16px;">😕</div>
+                    <div style="font-weight: 600; margin-bottom: 8px;">Ο πελάτης δεν βρέθηκε.</div>
+                    <a href="clients.html" class="btn btn-primary" style="width: auto; padding: 10px 24px; margin-top: 12px;">
+                        ← Πίσω στους Πελάτες
+                    </a>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script>
+        let clientId = null;
+        let clientData = null;
+
+        // Avatar colour palette
+        const AVATAR_COLORS = [
+            '#6366f1','#8b5cf6','#ec4899','#f59e0b','#10b981','#3b82f6','#ef4444','#14b8a6'
+        ];
+        function avatarColor(name) {
+            let hash = 0;
+            for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+            return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+        }
+        function initials(name) {
+            return name.trim().split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
+        }
+
+        window.addEventListener('user-ready', async (e) => {
+            const user = e.detail;
+            // Only admin can access this page
+            if (user.role !== 'ADMIN') {
+                window.location.href = 'dashboard.html';
+                return;
+            }
+            document.getElementById('userName').innerText = user.name;
+            document.getElementById('userRole').innerText = 'Διαχειριστής';
+
+            const params = new URLSearchParams(window.location.search);
+            clientId = params.get('id');
+            if (!clientId) {
+                showError();
+                return;
+            }
+            await loadClient();
+        });
+
+        async function loadClient() {
+            try {
+                const data = await ApiClient.get(`/clients/${clientId}`);
+                clientData = data.client;
+                renderProfile(clientData);
+            } catch (e) {
+                showError();
+            }
+        }
+
+        function renderProfile(c) {
+            document.getElementById('loadingState').style.display = 'none';
+            document.getElementById('profileSection').style.display = 'block';
+
+            const name  = c.user.name;
+            const email = c.user.email;
+
+            // Avatar
+            const avatar = document.getElementById('avatarCircle');
+            avatar.style.background = avatarColor(name);
+            avatar.innerText = initials(name);
+
+            // Header info
+            document.getElementById('profileName').innerText  = name;
+            document.getElementById('profileEmail').innerText = email;
+            document.title = `${name} | PayrollTeamApp`;
+
+            if (c.company) {
+                const pill = document.getElementById('profileCompany');
+                pill.innerText = c.company;
+                pill.style.display = 'inline-flex';
+            }
+            const since = new Date(c.user.created_at || c.created_at);
+            document.getElementById('profileMember').innerText =
+                'Μέλος από ' + since.toLocaleDateString('el-GR', { year: 'numeric', month: 'long' });
+
+            // Action buttons
+            document.getElementById('btnMessage').href  = `messages.html?with=${c.user.id}`;
+            document.getElementById('btnCalendar').href = `calendar.html?clientId=${c.id}`;
+
+            // Form fields
+            document.getElementById('fName').value      = name;
+            document.getElementById('fEmail').value     = email;
+            document.getElementById('fPhone').value     = c.phone     || '';
+            document.getElementById('fCompany').value   = c.company   || '';
+            document.getElementById('fDriveLink').value = c.drive_link || '';
+            document.getElementById('fNotes').value     = c.notes     || '';
+        }
+
+        // Save profile
+        document.getElementById('profileForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const saveBtn = document.getElementById('saveBtn');
+            const successMsg = document.getElementById('successMsg');
+            const errorMsg   = document.getElementById('errorMsg');
+
+            saveBtn.disabled = true;
+            saveBtn.innerText = 'Αποθήκευση...';
+            successMsg.style.display = 'none';
+            errorMsg.style.display   = 'none';
+
+            try {
+                const updated = await ApiClient.patch(`/clients/${clientId}`, {
+                    name:      document.getElementById('fName').value,
+                    phone:     document.getElementById('fPhone').value     || null,
+                    company:   document.getElementById('fCompany').value   || null,
+                    driveLink: document.getElementById('fDriveLink').value || null,
+                    notes:     document.getElementById('fNotes').value     || null,
+                });
+
+                clientData = updated.client;
+
+                // Update header live
+                const newName = document.getElementById('fName').value;
+                document.getElementById('profileName').innerText = newName;
+                document.getElementById('avatarCircle').style.background = avatarColor(newName);
+                document.getElementById('avatarCircle').innerText = initials(newName);
+                document.title = `${newName} | PayrollTeamApp`;
+
+                if (document.getElementById('fCompany').value) {
+                    const pill = document.getElementById('profileCompany');
+                    pill.innerText = document.getElementById('fCompany').value;
+                    pill.style.display = 'inline-flex';
+                } else {
+                    document.getElementById('profileCompany').style.display = 'none';
+                }
+
+                successMsg.style.display = 'block';
+                setTimeout(() => successMsg.style.display = 'none', 3000);
+            } catch (err) {
+                errorMsg.innerText = err.message;
+                errorMsg.style.display = 'block';
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = '💾 Αποθήκευση Αλλαγών';
+            }
+        };
+
+        // Delete client
+        async function confirmDelete() {
+            if (!confirm(`Είστε σίγουροι ότι θέλετε να διαγράψετε αυτόν τον πελάτη;\nΗ ενέργεια αυτή είναι μη αναστρέψιμη.`)) return;
+            try {
+                document.getElementById('deleteBtn').disabled = true;
+                await ApiClient.delete(`/clients/${clientId}`);
+                window.location.href = 'clients.html';
+            } catch (err) {
+                alert('Σφάλμα κατά τη διαγραφή: ' + err.message);
+                document.getElementById('deleteBtn').disabled = false;
+            }
+        }
+
+        function showError() {
+            document.getElementById('loadingState').style.display = 'none';
+            document.getElementById('errorState').style.display   = 'block';
+        }
+    </script>
+</body>
+</html>
